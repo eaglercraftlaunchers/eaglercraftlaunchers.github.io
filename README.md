@@ -1,3 +1,3 @@
 # Portfolio
 
-A simple page listing the websites I have made. Edit the `SITES` list in `index.html` to add or change a site.
+A simple page listing the websites I have made. Each site is one `<article>` row in `index.html`.
