@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Websites</title>
+<meta name="description" content="A portfolio of the Eaglercraft websites and launchers I've built.">
+<style>
+  :root{--bg:#0d0f14;--panel:#151922;--line:#232938;--text:#e9edf5;--muted:#9aa3b5;--accent:#5b9dff;--accent2:#8f6bff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1200px 600px at 20% -10%,#1b2240 0%,transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;min-height:100vh}
+  .wrap{max-width:960px;margin:0 auto;padding:72px 24px 48px}
+  header h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.02em}
+  header h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{color:var(--muted);margin-top:10px;max-width:560px;font-size:1.05rem}
+  .stats{display:flex;gap:28px;margin-top:28px;flex-wrap:wrap}
+  .stats b{display:block;font-size:1.5rem}
+  .stats small{color:var(--muted)}
+  h2{margin:56px 0 18px;font-size:.85rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px;transition:transform .15s,border-color .15s}
+  .card:hover{transform:translateY(-3px);border-color:var(--accent)}
+  .card .date{font-size:.8rem;color:var(--accent);font-weight:600}
+  .card h3{font-size:1.2rem}
+  .card p{color:var(--muted);font-size:.95rem;flex:1}
+  .tag{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;background:#1f2840;color:#b9c8ff;margin-right:6px}
+  .links{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+  .links a{font-size:.88rem;text-decoration:none;color:var(--text);padding:7px 14px;border-radius:8px;border:1px solid var(--line)}
+  .links a.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));border:0;color:#fff;font-weight:600}
+  .links a:hover{filter:brightness(1.15)}
+  footer{margin-top:64px;color:var(--muted);font-size:.85rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Websites I've <span>made</span></h1>
+    <p>I build Eaglercraft websites: server lists, launchers and game hubs you can play right in the browser. Here's everything I've made, newest first.</p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <h2>Projects</h2>
+  <div class="grid" id="grid"></div>
+
+  <footer>Made by me · <a href="https://github.com/eaglercraftlaunchers" style="color:var(--accent)">github.com/eaglercraftlaunchers</a></footer>
+</div>
+<script>
+// Edit this list to add or change sites. Newest first.
+const SITES = [
+  {name:"Feather Launcher", date:"December 2026", tags:["Launcher"],
+   desc:"Every Eaglercraft version in one launcher, from the newest update back to Indev. Clients, modpacks, a live servers page and skins, all in the browser.",
+   live:"https://featherlauncher.vercel.app", code:"https://github.com/eaglercraftlaunchers/featherlauncher"},
+  {name:"EaglerLauncher", date:"July 2026", tags:["Launcher"],
+   desc:"My second launcher, with mods, features and settings pages for playing Eaglercraft versions in one place.",
+   live:"https://test-eaglerlauncher.vercel.app", code:null},
+  {name:"Eaglercraft Central", date:"5 July 2025", tags:["Launcher","Hub"],
+   desc:"My first launcher: an all-in-one hub for Eaglercraft, the browser version of Minecraft.",
+   live:"https://eaglercraftcentral.vercel.app", code:"https://github.com/eaglercraftlaunchers/EaglercraftCentral.github.io"},
+  {name:"Eagler Server List", date:"2 July 2025", tags:["Servers","First site"],
+   desc:"My very first website: a directory of Eaglercraft servers to find and join.",
+   live:"https://eaglercraftlaunchers.github.io/eaglerserverlist", code:"https://github.com/eaglercraftlaunchers/eaglerserverlist"},
+];
+const grid=document.getElementById("grid");
+grid.innerHTML=SITES.map(s=>`
+  <article class="card">
+    <div class="date">${s.date}</div>
+    <h3>${s.name}</h3>
+    <div>${s.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>
+    <p>${s.desc}</p>
+    <div class="links">
+      ${s.live?`<a class="primary" href="${s.live}" target="_blank" rel="noopener">Visit site</a>`:""}
+      ${s.code?`<a href="${s.code}" target="_blank" rel="noopener">Code</a>`:""}
+    </div>
+  </article>`).join("");
+document.getElementById("stats").innerHTML=
+  `<div><b>${SITES.length}</b><small>websites</small></div>`+
+  `<div><b>${SITES.filter(s=>s.tags.includes("Launcher")).length}</b><small>launchers</small></div>`+
+  `<div><b>2025</b><small>started building</small></div>`;
+</script>
+</body>
+</html>
