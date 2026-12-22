@@ -142,9 +142,9 @@
     <!-- Stats Bar (hairline-separated horizontal row) -->
     <section class="mt-8 py-4 border-y border-lightBorder dark:border-darkBorder fade-in" style="animation-delay: 0.12s;">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs sm:text-[13px] text-lightMuted dark:text-darkMuted">
-        <span><strong class="font-medium text-lightInk dark:text-darkInk">4</strong> websites</span>
+        <span><strong class="font-medium text-lightInk dark:text-darkInk">5</strong> websites</span>
         <span aria-hidden="true" class="opacity-40">&middot;</span>
-        <span><strong class="font-medium text-lightInk dark:text-darkInk">3</strong> launchers</span>
+        <span><strong class="font-medium text-lightInk dark:text-darkInk">4</strong> launchers</span>
         <span aria-hidden="true" class="opacity-40">&middot;</span>
         <span><strong class="font-medium text-lightInk dark:text-darkInk">2025</strong> started building</span>
       </div>
@@ -179,6 +179,51 @@
 
       <!-- Editorial Vertical Project List -->
       <div id="projects-list" class="divide-y divide-lightBorder dark:divide-darkBorder border-b border-lightBorder dark:border-darkBorder">
+
+        <!-- Row 0: Eaglercraft Nexus -->
+        <article class="project-row group -mx-3 px-3 sm:-mx-4 sm:px-4 py-6 transition-colors hover:bg-lightHover dark:hover:bg-darkHover"
+                 data-tags="Launcher">
+          <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6">
+            <!-- Left column: Date -->
+            <div class="sm:w-28 shrink-0 pt-0.5">
+              <time class="font-mono text-xs text-lightMuted dark:text-darkMuted whitespace-nowrap">
+                December 2026
+              </time>
+            </div>
+
+            <!-- Main content: Title, Description, Subtle Tags -->
+            <div class="flex-1 min-w-0">
+              <h2 class="text-[16px] font-semibold tracking-tight text-lightInk dark:text-darkInk">
+                Eaglercraft Nexus
+              </h2>
+              <p class="mt-1.5 text-sm leading-relaxed text-lightMuted dark:text-darkMuted">
+                A browser launcher for Eaglercraft 1.8.8 to 26.4. Set your username and skin in the Locker and they go into every version, plus servers, a screenshot gallery and a crash helper.
+              </p>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                <span class="font-mono text-[11px] px-2 py-0.5 border border-lightBorder dark:border-darkBorder rounded text-lightMuted dark:text-darkMuted">
+                  Launcher
+                </span>
+              </div>
+            </div>
+
+            <!-- Right column: Clean text/icon links -->
+            <div class="flex sm:flex-col items-center sm:items-end gap-4 sm:gap-2 pt-3 sm:pt-0.5 shrink-0">
+              <a href="https://eaglercraftlaunchers.github.io/eaglercraftnexus/"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="inline-flex items-center gap-1 text-sm font-medium text-lightInk dark:text-darkInk hover:underline underline-offset-4">
+                <span>Visit</span>
+                <span class="visit-arrow text-xs leading-none" aria-hidden="true">&#8599;</span>
+              </a>
+              <a href="https://github.com/eaglercraftlaunchers/eaglercraftnexus"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="text-sm text-lightMuted hover:text-lightInk dark:text-darkMuted dark:hover:text-darkInk hover:underline underline-offset-4 transition-colors">
+                Code
+              </a>
+            </div>
+          </div>
+        </article>
 
         <!-- Row 1: Feather Launcher -->
         <article class="project-row group -mx-3 px-3 sm:-mx-4 sm:px-4 py-6 transition-colors hover:bg-lightHover dark:hover:bg-darkHover"
