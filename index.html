@@ -73,6 +73,15 @@
     .project-row:hover .visit-arrow {
       transform: translate(2px, -2px);
     }
+    /* Topographic flow background */
+    #topo-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
   </style>
 
   <!-- Apply saved theme immediately to prevent flash -->
@@ -88,6 +97,10 @@
   </script>
 </head>
 <body class="bg-lightBg text-lightInk dark:bg-darkBg dark:text-darkInk font-sans antialiased min-h-screen selection:bg-lightInk selection:text-lightBg dark:selection:bg-darkInk dark:selection:text-darkBg">
+
+  <!-- Topographic flow: slowly moving contour lines behind the page -->
+  <canvas id="topo-bg" aria-hidden="true"></canvas>
+
 
   <!-- Single centered editorial column (max-width: 720px) -->
   <div class="max-w-[720px] mx-auto px-5 sm:px-6 pt-12 sm:pt-20 pb-16">
@@ -478,6 +491,181 @@
       window.addEventListener('load', () => updateIndicator(activeTab));
       window.addEventListener('resize', () => updateIndicator(activeTab));
       requestAnimationFrame(() => updateIndicator(activeTab));
+    })();
+  </script>
+  <!-- Topographic flow background -->
+  <script>
+    (function () {
+      // Settings (same names as the TopographicFlow component)
+      const SETTINGS = {
+        animateEntrance: true,
+        scale: 480,          // size of the hills, in pixels
+        density: 5,          // how many contour lines
+        speed: 1.5,          // how fast the lines flow
+        distortion: 2.4,     // how much the lines bend and swirl
+        lineWidth: 1,
+        opacity: 1,
+        seed: 42,
+        paused: false,
+        hover: 0.6,          // strength of the mouse effect
+        hoverRadius: 200,    // in pixels
+        hoverFollow: 0.16,   // how quickly the effect follows the mouse
+        hoverFade: 0.8,      // how quickly it fades when the mouse stops or leaves
+        hoverEffect: 'rings',
+        lineStyle: 'solid',  // 'solid' or 'dashed'
+        dashLength: 7,
+        dashGap: 8,
+        // Line colors follow the page theme: black lines in light mode, light lines in dark mode
+        lineColorLight: '#000000',
+        lineColorDark: '#EDEDED',
+      };
+
+      const canvas = document.getElementById('topo-bg');
+      const ctx = canvas.getContext('2d');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const CELL = 10; // grid spacing for drawing the lines
+
+      // Seeded gradient noise
+      const perm = new Uint8Array(512);
+      (function () {
+        const p = Array.from({ length: 256 }, (_, i) => i);
+        let seed = (SETTINGS.seed * 16807) % 2147483647 || 1;
+        for (let i = 255; i > 0; i--) {
+          seed = (seed * 16807) % 2147483647;
+          const k = seed % (i + 1);
+          [p[i], p[k]] = [p[k], p[i]];
+        }
+        for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+      })();
+      const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+      const grad = (h, x, y) => ((h & 1) ? -x : x) + ((h & 2) ? -y : y);
+      function noise(x, y) {
+        const fx = Math.floor(x), fy = Math.floor(y);
+        const X = fx & 255, Y = fy & 255;
+        x -= fx; y -= fy;
+        const u = fade(x), v = fade(y);
+        const a = perm[X] + Y, b = perm[X + 1] + Y;
+        const n00 = grad(perm[a], x, y), n10 = grad(perm[b], x - 1, y);
+        const n01 = grad(perm[a + 1], x, y - 1), n11 = grad(perm[b + 1], x - 1, y - 1);
+        const l1 = n00 + u * (n10 - n00), l2 = n01 + u * (n11 - n01);
+        return l1 + v * (l2 - l1);
+      }
+
+      let w = 0, h = 0, cols = 0, rows = 0, field = null;
+      const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, strength: 0, target: 0, lastMove: 0 };
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth; h = window.innerHeight;
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cols = Math.ceil(w / CELL) + 1; rows = Math.ceil(h / CELL) + 1;
+        field = new Float32Array(cols * rows);
+      }
+
+      function buildField(t) {
+        const f = 1 / SETTINGS.scale;
+        const warp = SETTINGS.distortion * 0.35;
+        const hoverOn = SETTINGS.hover > 0 && mouse.strength > 0.001;
+        const R = SETTINGS.hoverRadius;
+        for (let j = 0; j < rows; j++) {
+          for (let i = 0; i < cols; i++) {
+            const px = i * CELL, py = j * CELL;
+            const x = px * f, y = py * f;
+            // Domain warp: bend the coordinates with more noise for a flowing look
+            const qx = noise(x + 1.7 + t * 0.6, y + 9.2);
+            const qy = noise(x + 8.3, y + 2.8 - t * 0.5);
+            let v = noise(x + warp * qx + t * 0.25, y + warp * qy) +
+                    0.45 * noise(2 * x - t * 0.3 + 4.1, 2 * y + 7.7);
+            if (hoverOn) {
+              const dx = px - mouse.x, dy = py - mouse.y;
+              const d = Math.sqrt(dx * dx + dy * dy);
+              if (d < R * 1.5) {
+                const fall = Math.max(0, 1 - d / (R * 1.5));
+                const s = fall * fall * SETTINGS.hover * mouse.strength;
+                v += SETTINGS.hoverEffect === 'rings'
+                  ? s * 0.35 * Math.sin(d * 0.06 - t * 6)
+                  : s * 0.4;
+              }
+            }
+            field[j * cols + i] = v;
+          }
+        }
+      }
+
+      function draw(time, alpha) {
+        const t = time * 0.0001 * SETTINGS.speed;
+        buildField(t);
+
+        const dark = document.documentElement.classList.contains('dark');
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = SETTINGS.opacity * alpha;
+        ctx.strokeStyle = dark ? SETTINGS.lineColorDark : SETTINGS.lineColorLight;
+        ctx.lineWidth = SETTINGS.lineWidth;
+        ctx.setLineDash(SETTINGS.lineStyle === 'dashed' ? [SETTINGS.dashLength, SETTINGS.dashGap] : []);
+
+        const levels = SETTINGS.density * 3;
+        const step = 2.4 / levels;
+        const seg = (x1, y1, x2, y2) => { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); };
+        ctx.beginPath();
+        for (let l = 0; l < levels; l++) {
+          const level = -1.2 + step * (l + 0.5);
+          for (let j = 0; j < rows - 1; j++) {
+            for (let i = 0; i < cols - 1; i++) {
+              const a = field[j * cols + i], b = field[j * cols + i + 1];
+              const c = field[(j + 1) * cols + i + 1], d = field[(j + 1) * cols + i];
+              const idx = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0);
+              if (idx === 0 || idx === 15) continue;
+              const x0 = i * CELL, y0 = j * CELL;
+              const tx = x0 + CELL * (level - a) / (b - a), ty = y0;
+              const rx = x0 + CELL, ry = y0 + CELL * (level - b) / (c - b);
+              const bx = x0 + CELL * (level - d) / (c - d), by = y0 + CELL;
+              const lx = x0, ly = y0 + CELL * (level - a) / (d - a);
+              switch (idx) {
+                case 1: case 14: seg(lx, ly, bx, by); break;
+                case 2: case 13: seg(bx, by, rx, ry); break;
+                case 3: case 12: seg(lx, ly, rx, ry); break;
+                case 4: case 11: seg(tx, ty, rx, ry); break;
+                case 5: seg(lx, ly, tx, ty); seg(bx, by, rx, ry); break;
+                case 6: case 9: seg(tx, ty, bx, by); break;
+                case 7: case 8: seg(lx, ly, tx, ty); break;
+                case 10: seg(lx, ly, bx, by); seg(tx, ty, rx, ry); break;
+              }
+            }
+          }
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        mouse.tx = e.clientX; mouse.ty = e.clientY;
+        if (mouse.x < -9000) { mouse.x = e.clientX; mouse.y = e.clientY; }
+        mouse.target = 1; mouse.lastMove = performance.now();
+      });
+      document.addEventListener('pointerleave', () => { mouse.target = 0; });
+
+      let start = null, last = 0;
+      function loop(time) {
+        if (start === null) start = time;
+        if (time - last > 33) {   // about 30 frames a second
+          // Mouse follows smoothly, and the effect fades when the mouse stops or leaves
+          mouse.x += (mouse.tx - mouse.x) * SETTINGS.hoverFollow;
+          mouse.y += (mouse.ty - mouse.y) * SETTINGS.hoverFollow;
+          if (time - mouse.lastMove > 1200) mouse.target = 0;
+          const rate = mouse.target > mouse.strength ? 0.15 : 0.05 * SETTINGS.hoverFade;
+          mouse.strength += (mouse.target - mouse.strength) * rate;
+          const alpha = SETTINGS.animateEntrance ? Math.min(1, (time - start) / 1200) : 1;
+          draw(time, alpha);
+          last = time;
+        }
+        requestAnimationFrame(loop);
+      }
+
+      resize();
+      window.addEventListener('resize', () => { resize(); draw(performance.now(), 1); });
+      document.getElementById('theme-toggle').addEventListener('click', () => draw(performance.now(), 1));
+      if (reduceMotion || SETTINGS.paused) draw(0, 1); else requestAnimationFrame(loop);
     })();
   </script>
 </body>
